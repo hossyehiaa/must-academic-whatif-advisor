@@ -99,5 +99,10 @@ api_sim(Req) :-
     reply_json_dict(_{baseline:_{plan:BPlan,grad:BG}, scenario:_{plan:SPlan,grad:SG},
                       graduates:Gr, notdone:NotD, delayed:Del, advice:Adv, log:SLog}).
 
-:- initialization((load_kb, http_server(http_dispatch, [port(8001)]),
-                   format('Prolog expert system on http://localhost:8001~n'))).
+:- initialization((
+    load_kb,
+    ( getenv('PORT', PS) -> atom_number(PS, Port), Block = true ; Port = 8001, Block = false ),
+    http_server(http_dispatch, [port(Port)]),
+    format('Prolog expert system on http://localhost:~w~n', [Port]),
+    ( Block -> thread_get_message(_) ; true )
+)).
