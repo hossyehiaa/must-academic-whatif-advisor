@@ -24,3 +24,16 @@ Static `index.html` at the root; the API runs as Python serverless functions in 
 
 ## Stack
 HTML/CSS/JS (single file, MUST branding) · Python (stdlib only) · SWI-Prolog · JSON knowledge base
+
+## Live demo — one website, two engines
+- **The site (Python engine, Vercel):** https://must-academic-whatif-advisor-vima.vercel.app
+  — use the **Python / Prolog switch** inside the Simulator to change the backend engine in the same page.
+- **Prolog engine (Render, Docker + SWI-Prolog):** https://must-whatif-advisor-prolog.onrender.com
+  (free tier: sleeps when idle, first load can take ~1 minute)
+
+## Defense
+- `DEFENSE.md` — full defense cheat sheet: pitch, architecture, knowledge acquisition & representation,
+  the inference engine (R1–R3), verified demo scenarios with exact numbers, Python vs Prolog,
+  SWOT & PEST, limitations, expected Q&A and a 15-minute presentation flow.
+- `DEFENSE_CHEAT_SHEET.pdf` — printable version of the same sheet.
+- `Dockerfile` / `render.yaml` — deployment of the Prolog engine.
