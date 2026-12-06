@@ -77,7 +77,9 @@ reason(_, 'not completed within the time horizon').
 :- http_handler(root('api/info'),   api_info,    []).
 :- http_handler(root('api/simulate'), api_sim,   [method(post)]).
 
-serve_index(Req) :- base_dir(D), directory_file_path(D,'index.html',F), http_reply_file(F, [], Req).
+serve_index(_) :- base_dir(D), directory_file_path(D,'index.html',F),
+                  read_file_to_string(F, HTML, []),
+                  format('Content-type: text/html; charset=utf-8~n~n~s', [HTML]).
 
 api_info(_) :-
     setof(P, C^in_prog(P,C), Ps),
