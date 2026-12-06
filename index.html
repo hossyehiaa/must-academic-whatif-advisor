@@ -98,6 +98,13 @@ button,select{font:inherit}
 .feature b{display:block;font-size:16px;color:var(--navy);margin-bottom:5px}
 .feature p{color:var(--muted);font-size:13.5px;margin:0}
 
+
+/* Engine switch */
+.eswitch{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:18px}
+.eswitch button{padding:11px 22px;border-radius:999px;border:1.5px solid var(--line);background:#fff;font-weight:800;color:var(--navy);cursor:pointer;font-size:14.5px}
+.eswitch button small{display:block;font-weight:500;font-size:11px;color:var(--muted)}
+.eswitch button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.eswitch button.on small{color:#8fe3b6}
 /* ===== Simulator ===== */
 .sim-wrap{margin:34px 14px 0;background:linear-gradient(180deg,var(--mist),var(--mist-2));border-radius:var(--r);padding:44px 38px 38px}
 @media(max-width:640px){.sim-wrap{padding:30px 18px}}
@@ -239,6 +246,11 @@ footer{padding:38px 46px 26px;color:var(--muted);font-size:12.5px}
       <h2>Find the right path through your degree.</h2>
       <p>Choose a program, add one or more changes, and run the engine.</p>
     </div>
+    <div class="eswitch" role="group" aria-label="Backend engine">
+      <button type="button" id="engPy">🐍 Python engine<small>Live on Vercel</small></button>
+      <button type="button" id="engPl">🧠 Prolog engine<small>Live on Render</small></button>
+    </div>
+    <p id="engNote" style="text-align:center;color:var(--muted);font-size:13px;margin:-6px 0 16px">One website, two live backends — switch anytime, the results are identical.</p>
     <div class="panel">
       <div class="seg" id="progs"></div>
       <p style="text-align:center;color:var(--muted);font-size:13.5px;margin:0 0 16px">Just three steps: <b style="color:var(--navy)">pick a program → pick a course → add a change</b>. Results update automatically — no need to press run.</p>
@@ -283,12 +295,33 @@ const $=id=>document.getElementById(id);
 const NAMES={AI:"Artificial Intelligence",CS:"Computer Science",IS:"Information Systems"};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
-fetch('/api/info').then(r=>r.json()).then(info=>{
-  KB=info.programs; $('engine').textContent=info.engine.replace(' engine',''); $('dot').classList.add('on');
-  const all=new Set(); Object.values(KB).forEach(l=>l.forEach(([c])=>all.add(c))); $('stCourses').textContent=all.size;
-  program=Object.keys(KB)[0]; renderProgs(); fillCourses(); showActs(); run();
-}).catch(()=>{ $('engine').textContent='Engine offline';
-  $('out').innerHTML='<div class="err"><b>The inference engine is not running.</b><br>Start <code>python server.py</code> (port 8000) or <code>swipl server.pl</code> (port 8001), then reload this page.</div>'; });
+const HOSTS={python:'https://must-academic-whatif-advisor-vima.vercel.app',prolog:'https://must-whatif-advisor-prolog.onrender.com'};
+let engine = location.hostname.endsWith('onrender.com') ? 'prolog' : 'python';
+function apiBase(){
+  if(engine==='prolog') return location.hostname.endsWith('onrender.com') ? '' : HOSTS.prolog;
+  return location.hostname.endsWith('vercel.app') ? '' : HOSTS.python;
+}
+function paintSwitch(){
+  $('engPy').classList.toggle('on', engine==='python');
+  $('engPl').classList.toggle('on', engine==='prolog');
+}
+function loadInfo(){
+  paintSwitch();
+  $('engine').textContent = engine==='prolog' ? 'Waking Prolog engine…' : 'Connecting…';
+  $('dot').classList.remove('on');
+  if(engine==='prolog') $('engNote').textContent='⏳ Calling the Prolog engine on Render — if it was asleep, the first answer can take up to a minute.';
+  fetch(apiBase()+'/api/info').then(r=>r.json()).then(info=>{
+    KB=info.programs; $('engine').textContent=info.engine.replace(' engine',''); $('dot').classList.add('on');
+    const all=new Set(); Object.values(KB).forEach(l=>l.forEach(([c])=>all.add(c))); $('stCourses').textContent=all.size;
+    if(!program || !KB[program]) program=Object.keys(KB)[0];
+    $('engNote').textContent = 'Connected to the ' + info.engine + ' — switch anytime, the results are identical.';
+    renderProgs(); fillCourses(); showActs(); run();
+  }).catch(()=>{ $('engine').textContent='Engine offline';
+    $('out').innerHTML='<div class="err"><b>That engine did not answer.</b><br>Give it a few seconds and press Re-run — the Render (Prolog) server sleeps when idle and needs up to a minute to wake.</div>'; });
+}
+$('engPy').onclick=()=>{ if(engine!=='python'){ engine='python'; loadInfo(); } };
+$('engPl').onclick=()=>{ if(engine!=='prolog'){ engine='prolog'; loadInfo(); } };
+loadInfo();
 
 function renderProgs(){
   $('progs').innerHTML=Object.keys(KB).map(p=>`<button type="button" class="${p===program?'on':''}" data-p="${p}">${p} — ${NAMES[p]||''}<small>${KB[p].length} courses · 8-term plan</small></button>`).join('');
@@ -338,7 +371,7 @@ async function run(){
   if(!program) return;
   const btn=$('runBtn'); btn.disabled=true; btn.textContent='Reasoning…';
   try{
-    const r=await fetch('/api/simulate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({program,actions:acts})});
+    const r=await fetch(apiBase()+'/api/simulate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({program,actions:acts})});
     render(await r.json());
   }catch(e){ $('out').innerHTML='<div class="err"><b>Simulation failed.</b> Is the inference engine still running?</div>'; }
   btn.disabled=false; btn.textContent='Run simulation';

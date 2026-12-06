@@ -75,18 +75,29 @@ reason(_, 'not completed within the time horizon').
 %% ---- REST API (same contract as server.py) ----
 :- http_handler(root(.),            serve_index, []).
 :- http_handler(root('api/info'),   api_info,    []).
-:- http_handler(root('api/simulate'), api_sim,   [method(post)]).
+:- http_handler(root('api/simulate'), api_sim,   []).
 
 serve_index(_) :- base_dir(D), directory_file_path(D,'index.html',F),
                   read_file_to_string(F, HTML, []),
                   format('Content-type: text/html; charset=utf-8~n~n~s', [HTML]).
 
+reply_json_cors(Dict) :-
+    with_output_to(string(JSON), json_write_dict(current_output, Dict)),
+    format('Content-type: application/json; charset=utf-8~nAccess-Control-Allow-Origin: *~nAccess-Control-Allow-Methods: GET, POST, OPTIONS~nAccess-Control-Allow-Headers: Content-Type~n~n~s', [JSON]).
+
+reply_options :-
+    format('Content-type: text/plain; charset=utf-8~nAccess-Control-Allow-Origin: *~nAccess-Control-Allow-Methods: GET, POST, OPTIONS~nAccess-Control-Allow-Headers: Content-Type~n~n').
+
+api_info(Req) :-
+    memberchk(method(options), Req), !, reply_options.
 api_info(_) :-
     setof(P, C^in_prog(P,C), Ps),
     findall(P-L, (member(P,Ps), findall([C,N], (in_prog(P,C), course(C,N,_)), L)), Pairs),
     dict_pairs(Progs, _, Pairs),
-    reply_json_dict(_{engine:'Prolog engine (SWI-Prolog)', programs:Progs}).
+    reply_json_cors(_{engine:'Prolog engine (SWI-Prolog)', programs:Progs}).
 
+api_sim(Req) :-
+    memberchk(method(options), Req), !, reply_options.
 api_sim(Req) :-
     http_read_json_dict(Req, D, [value_string_as(atom)]),
     get_dict(program,D,P), get_dict(actions,D,Acts),
@@ -98,7 +109,7 @@ api_sim(Req) :-
     findall(A, ( member(Ac,Acts), get_dict(course,Ac,C), dep(C,K), K >= 3,
                  format(atom(A), '~w is a critical course: ~w other courses depend on it', [C,K]) ), Adv),
     ( Not == [] -> Gr = true ; Gr = false ),
-    reply_json_dict(_{baseline:_{plan:BPlan,grad:BG}, scenario:_{plan:SPlan,grad:SG},
+    reply_json_cors(_{baseline:_{plan:BPlan,grad:BG}, scenario:_{plan:SPlan,grad:SG},
                       graduates:Gr, notdone:NotD, delayed:Del, advice:Adv, log:SLog}).
 
 :- initialization((

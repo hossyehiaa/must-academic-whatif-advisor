@@ -58,8 +58,13 @@ def simulate(prog, acts):
             'advice': advice, 'log': s[2]}
 
 class handler(BaseHTTPRequestHandler):
+    def do_OPTIONS(self):
+        self.send_response(204); self.send_header('Access-Control-Allow-Origin', '*')
+        self.send_header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
+        self.send_header('Access-Control-Allow-Headers', 'Content-Type'); self.end_headers()
     def do_POST(self):
         d = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
         body = json.dumps(simulate(d['program'], d['actions'])).encode()
         self.send_response(200); self.send_header('Content-Type', 'application/json; charset=utf-8')
+        self.send_header('Access-Control-Allow-Origin', '*')
         self.send_header('Content-Length', str(len(body))); self.end_headers(); self.wfile.write(body)
